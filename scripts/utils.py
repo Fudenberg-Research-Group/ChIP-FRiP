@@ -21,7 +21,10 @@ def fetch_metadata(accession):
     return json.loads(result.stdout)
 
 def _reads_in_chrom_peak(bam, peaks, chrom):
-        alignments = bf.read_alignments(bam, chrom)
+        try:
+            alignments = bf.read_alignments(bam, chrom)
+        except ValueError:
+            return np.array([])
         alignments = alignments.rename(columns={"POS": "start"})
         alignments["chrom"] = chrom
         alignments["end"] = alignments["start"] + alignments["SEQ"].apply(len)
@@ -82,7 +85,7 @@ def calculate_frip(bam, peaks_table, blacklist=None, nproc=40):
 
 def create_frip_table_from_bed(
     samples_metadata,
-    path_to_bed,
+    peaks_table,
     path_to_data,
     effective_genome_size,
     species,
@@ -97,13 +100,12 @@ def create_frip_table_from_bed(
         bams = samples_metadata["BAM"].to_list()
     else:
         sruns = samples_metadata["SRUN"].to_list()
-        if os.path.exists(f"{path_to_data}/{sruns[0]}/{sruns[0]}.q30.{species}.sort.bam"):
-            suffix = f"{species}.sort"
+        if os.path.exists(f"{path_to_data}/{sruns[0]}/{sruns[0]}.q30.{species}.dedup.bam"):
+            suffix = f"{species}.dedup"
         else:
             suffix = "dedup"
         bams = [f"{path_to_data}/{sample}/{sample}.q30.{suffix}.bam" for sample in sruns]
 
-    peaks_table = bf.read_table(path_to_bed, schema="bed").iloc[:, :3]
     if blacklist is not None:
         peaks_table = bf.subtract(peaks_table, blacklist)
         # Ensure no invalid intervals remain (when start >= end) after subtraction

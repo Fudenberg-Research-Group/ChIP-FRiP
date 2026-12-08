@@ -84,10 +84,12 @@ for idx, condition in enumerate(conditions):
     ### create frip tables ###
     frip_dfs = []
     for i, bed in enumerate(beds):
+        peaks_table = bf.read_table(bed, schema="bed").iloc[:, :3]
+
         print(f"## beds: {i + 1}/{len(beds)}")
         frip_df = create_frip_table_from_bed(
             samples_metadata,
-            bed,
+            peaks_table,
             path_to_data,
             effective_genome_size,
             species,
